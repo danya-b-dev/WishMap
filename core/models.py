@@ -36,6 +36,15 @@ class WishMap(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    @property
+    def progress_percent(self):
+        goals = list(
+            self.cards.filter(element_type=WishCard.ElementType.GOAL).prefetch_related("steps")
+        )
+        if not goals:
+            return 0
+        return round(sum(g.progress_percent for g in goals) / len(goals))
+
     def __str__(self):
         return self.title
 

@@ -8,6 +8,11 @@ from django.http import JsonResponse
 from django.utils.dateparse import parse_date
 from django.core.files.base import ContentFile
 from django.utils import timezone
+from datetime import timedelta
+from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth.forms import PasswordChangeForm
+from django.db.models import Count
+from django.utils import timezone
 
 import json
 import base64
@@ -21,19 +26,6 @@ from .services.ai import generate_single_goal_image, generate_goal_steps, improv
 
 User = get_user_model()
 
-
-@login_required
-def dashboard_view(request):
-    all_goals = WishCard.objects.filter(
-        wish_map__user=request.user,
-        element_type=WishCard.ElementType.GOAL,
-    ).prefetch_related("steps")
-    overall_progress = (
-        round(sum(g.progress_percent for g in all_goals) / len(all_goals))
-        if all_goals
-        else 0
-    )
-    return render(request, "core/dashboard.html", {"overall_progress": overall_progress})
 
 
 def register_view(request):
@@ -103,7 +95,15 @@ def dashboard_view(request):
         .select_related("card", "card__wish_map")
         .order_by("due_date", "created_at")[:5]
     )
-    form = WishMapForm()
+    all_goals = WishCard.objects.filter(
+        wish_map__user=request.user,
+        element_type=WishCard.ElementType.GOAL,
+    ).prefetch_related("steps")
+    overall_progress = (
+        round(sum(g.progress_percent for g in all_goals) / len(all_goals))
+        if all_goals
+        else 0
+    )
 
     return render(
         request,
@@ -111,10 +111,11 @@ def dashboard_view(request):
         {
             "maps": maps,
             "upcoming_steps": upcoming_steps,
-            "form": form,
+            "form": WishMapForm(),
+            "spheres": WishCard.LifeSphere.choices,
+            "overall_progress": overall_progress,
         },
     )
-
 
 @login_required
 @require_POST
@@ -164,6 +165,32 @@ def delete_map_view(request, map_id):
     return redirect("dashboard")
 
 
+@login_required
+@require_POST
+def update_map_bg_api(request, map_id):
+    wish_map = get_object_or_404(WishMap, id=map_id, user=request.user)
+    bg_type = request.POST.get("background_type", wish_map.background_type)
+    bg_value = request.POST.get("background_value", wish_map.background_value)
+    bg_image = request.FILES.get("background_image")
+
+    if bg_image and bg_type == WishMap.BackgroundType.IMAGE:
+        if bg_image.size > 10 * 1024 * 1024 or bg_image.content_type not in ("image/jpeg", "image/png", "image/webp"):
+            return JsonResponse({"error": "Разрешены JPG/PNG/WebP до 10 МБ."}, status=400)
+        wish_map.background_image = bg_image
+        bg_type = WishMap.BackgroundType.IMAGE
+
+    if bg_type in WishMap.BackgroundType.values:
+        wish_map.background_type = bg_type
+    wish_map.background_value = bg_value
+    wish_map.save()
+
+    return JsonResponse({
+        "background_type": wish_map.background_type,
+        "background_value": wish_map.background_value,
+        "background_image_url": wish_map.background_image.url if wish_map.background_image else "",
+    })
+
+
 
 @login_required
 def map_editor_view(request, map_id):
@@ -176,6 +203,7 @@ def map_editor_view(request, map_id):
             "wish_map": wish_map,
             "cards": cards,
             "card_form": WishCardForm(),
+            "spheres": WishCard.LifeSphere.choices,
         },
     )
 
@@ -418,14 +446,11 @@ def tracker_view(request):
     if status_filter in GoalStep.StepStatus.values:
         steps = steps.filter(status=status_filter)
 
-    dated_steps = [s for s in steps if s.due_date is not None]
-
     return render(
         request,
         "core/tracker.html",
         {
             "steps": steps,
-            "dated_steps": dated_steps,
             "status_filter": status_filter,
             "status_choices": GoalStep.StepStatus.choices,
         },
@@ -477,3 +502,52 @@ def stats_view(request):
             "sphere_stats": sphere_stats,
         },
     )
+
+
+@login_required
+def profile_view(request):
+    password_form = PasswordChangeForm(request.user, request.POST or None)
+    if request.method == "POST" and password_form.is_valid():
+        user = password_form.save()
+        update_session_auth_hash(request, user)
+        messages.success(request, "Пароль успешно изменён.")
+        return redirect("profile")
+    return render(request, "core/profile.html", {"password_form": password_form})
+
+
+@login_required
+def staff_dashboard_view(request):
+    if not request.user.is_staff:
+        messages.error(request, "Доступ только для администратора.")
+        return redirect("dashboard")
+
+    users = User.objects.annotate(maps_count=Count("maps")).order_by("-date_joined")
+    summary = {
+        "users_count": users.count(),
+        "maps_count": WishMap.objects.count(),
+        "goals_count": WishCard.objects.filter(element_type=WishCard.ElementType.GOAL).count(),
+        "done_steps_count": GoalStep.objects.filter(status=GoalStep.StepStatus.DONE).count(),
+    }
+    return render(request, "core/staff.html", {"users": users, "summary": summary})
+
+
+@login_required
+@require_POST
+def staff_toggle_user_view(request, user_id):
+    if not request.user.is_staff:
+        return redirect("dashboard")
+
+    target_user = get_object_or_404(User, id=user_id)
+    if target_user == request.user:
+        messages.error(request, "Нельзя изменить свои права.")
+        return redirect("staff_dashboard")
+
+    action = request.POST.get("action")
+    if action == "toggle_active":
+        target_user.is_active = not target_user.is_active
+        target_user.save(update_fields=["is_active"])
+    elif action == "toggle_staff":
+        target_user.is_staff = not target_user.is_staff
+        target_user.save(update_fields=["is_staff"])
+
+    return redirect("staff_dashboard")
