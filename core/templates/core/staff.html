@@ -1,0 +1,80 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Панель администратора — WishMap{% endblock %}
+
+{% block extra_styles %}
+    <link rel="stylesheet" href="{% static 'core/css/staff.css' %}">
+{% endblock %}
+
+{% block content %}
+    <section class="staff-wrap">
+        <h2>Панель администратора</h2>
+
+        <div class="staff-kpis">
+            <div class="stats-card">
+                <div class="stats-card__label">Пользователей</div>
+                <div class="stats-card__value">{{ summary.users_count }}</div>
+            </div>
+            <div class="stats-card">
+                <div class="stats-card__label">Карт желаний</div>
+                <div class="stats-card__value">{{ summary.maps_count }}</div>
+            </div>
+            <div class="stats-card">
+                <div class="stats-card__label">Целей</div>
+                <div class="stats-card__value">{{ summary.goals_count }}</div>
+            </div>
+            <div class="stats-card">
+                <div class="stats-card__label">Выполнено шагов</div>
+                <div class="stats-card__value">{{ summary.done_steps_count }}</div>
+            </div>
+        </div>
+
+        <h3>Список пользователей</h3>
+        <div class="staff-table-wrap">
+            <table class="staff-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Email / Логин</th>
+                        <th>Карт</th>
+                        <th>Роль</th>
+                        <th>Статус</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                        <tr>
+                            <td>{{ u.id }}</td>
+                            <td>{{ u.email|default:u.username }}</td>
+                            <td>{{ u.maps_count }}</td>
+                            <td>{% if u.is_staff %}Администратор{% else %}Пользователь{% endif %}</td>
+                            <td>{% if u.is_active %}Активен{% else %}Заблокирован{% endif %}</td>
+                            <td>
+                                {% if u != request.user %}
+                                    <form class="inline-form" method="post" action="{% url 'staff_toggle_user' u.id %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="toggle_active">
+                                        <button class="editorial-btn editorial-btn--ghost editorial-btn--sm" type="submit">
+                                            {% if u.is_active %}Заблокировать{% else %}Разблокировать{% endif %}
+                                        </button>
+                                    </form>
+                                    <form class="inline-form" method="post" action="{% url 'staff_toggle_user' u.id %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="toggle_staff">
+                                        <button class="editorial-btn editorial-btn--ghost editorial-btn--sm" type="submit">
+                                            {% if u.is_staff %}Снять админа{% else %}Сделать админом{% endif %}
+                                        </button>
+                                    </form>
+                                {% else %}
+                                    Это вы
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}

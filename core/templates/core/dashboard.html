@@ -1,52 +1,100 @@
 {% extends "core/base.html" %}
 {% load static %}
 
+{% block title %}Дашборд — WishMap{% endblock %}
+
 {% block extra_styles %}
-    <link rel="stylesheet" href="{% static 'core/css/main.css' %}">
+    <link rel="stylesheet" href="{% static 'core/css/dashboard.css' %}">
 {% endblock %}
 
 {% block content %}
-    <p>Общий прогресс по всем целям: <strong>{{ overall_progress }}%</strong></p>
+    <div class="dashboard-grid">
+        <div class="dashboard-main">
+            <section class="editorial-box" style="margin-bottom: 16px;">
+                <h2>Карты желаний</h2>
+                {% if maps %}
+                    <div class="map-grid">
+                        {% for m in maps %}
+                            <article class="map-card">
+                                {% if m.preview_image_url %}
+                                    <img class="map-card__cover" src="{{ m.preview_image_url }}" alt="{{ m.title }}">
+                                {% else %}
+                                    <div class="map-card__cover map-card__cover--placeholder">{{ m.title|slice:":1" }}</div>
+                                {% endif %}
+                                <div class="map-card__body">
+                                    <div class="map-card__title">{{ m.title }}</div>
+                                    <div class="map-card__meta">
+                                        <span>Элементов: {{ m.cards.count }}</span>
+                                        <span>{{ m.progress_percent }}%</span>
+                                    </div>
+                                    <div class="editorial-progress">
+                                        <div class="editorial-progress__fill" style="width: {{ m.progress_percent }}%;"></div>
+                                    </div>
+                                    <div class="map-card__actions">
+                                        <a class="editorial-btn editorial-btn--primary editorial-btn--sm map-card__open" href="{% url 'map_editor' m.id %}">Открыть карту</a>
+                                        <form class="inline-form" method="post" action="{% url 'delete_map' m.id %}" onsubmit="return confirm('Удалить карту?');">
+                                            {% csrf_token %}
+                                            <button class="editorial-btn editorial-btn--danger editorial-btn--sm" type="submit">✕</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p>Карт пока нет. Создайте первую карту в форме справа.</p>
+                {% endif %}
+            </section>
 
-    <h2>Мои карты желаний</h2>
+            <section class="editorial-box">
+                <h3>Ближайшие шаги к целям</h3>
+                {% if upcoming_steps %}
+                    <ul class="steps-list">
+                        {% for step in upcoming_steps %}
+                            <li class="steps-list__item">
+                                <strong>{{ step.title }}</strong>
+                                <span class="steps-list__meta">
+                                    <a href="{% url 'map_editor' step.card.wish_map_id %}">{{ step.card.title }}</a>
+                                    ({{ step.card.wish_map.title }})
+                                    {% if step.due_date %} · до {{ step.due_date|date:"d.m.Y" }}{% endif %}
+                                </span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p>Нет незавершённых шагов.</p>
+                {% endif %}
+            </section>
+        </div>
 
-    <h3>Создать новую карту</h3>
-    <form method="post" action="{% url 'create_map' %}" enctype="multipart/form-data">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit">Создать карту</button>
-    </form>
+        <aside class="dashboard-aside">
+            <div class="dashboard-hero" style="margin-bottom: 16px;">
+                <div class="dashboard-hero__top">
+                    <h4>Общий прогресс</h4>
+                    <span class="dashboard-hero__val">{{ overall_progress }}%</span>
+                </div>
+                <div class="editorial-progress">
+                    <div class="editorial-progress__fill" style="width: {{ overall_progress }}%;"></div>
+                </div>
+            </div>
 
-    <hr>
+            <section class="editorial-column" style="margin-bottom: 16px;">
+                <h3>Новая карта</h3>
+                <form class="map-form" method="post" action="{% url 'create_map' %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {{ form.as_p }}
+                    <button class="editorial-btn editorial-btn--primary map-form__submit" type="submit">Создать карту</button>
+                </form>
+            </section>
 
-    <h3>Список карт</h3>
-    {% if maps %}
-        <ul>
-            {% for m in maps %}
-                <li>
-                    <a href="{% url 'map_editor' m.id %}">{{ m.title }}</a>
-                    (элементов: {{ m.cards.count }})
-                    <form method="post" action="{% url 'delete_map' m.id %}" style="display:inline;" onsubmit="return confirm('Удалить карту?');">
-                        {% csrf_token %}
-                        <button type="submit">Удалить</button>
-                    </form>
-                </li>
-            {% endfor %}
-        </ul>
-    {% else %}
-        <p>Пока нет ни одной карты.</p>
-    {% endif %}
-
-    <hr>
-
-    <h3>Ближайшие шаги</h3>
-    {% if upcoming_steps %}
-        <ul>
-            {% for step in upcoming_steps %}
-                <li>{{ step.title }} — цель «{{ step.card.title }}» ({{ step.card.wish_map.title }})</li>
-            {% endfor %}
-        </ul>
-    {% else %}
-        <p>Активных шагов пока нет.</p>
-    {% endif %}
+            <section class="editorial-column">
+                <h4>Сферы жизни</h4>
+                <ul class="spheres-list">
+                    {% for code, label in spheres %}
+                        <li class="sphere-tag sphere-tag--{{ code }}">{{ label }}</li>
+                    {% endfor %}
+                </ul>
+            </section>
+        </aside>
+    </div>
 {% endblock %}

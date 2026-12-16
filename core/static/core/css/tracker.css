@@ -1,0 +1,53 @@
+.tracker-box {
+    background: var(--bg-paper);
+    border: 2px solid var(--border-dark);
+    padding: 16px;
+    margin-bottom: 20px;
+}
+
+.tracker-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 12px 0 16px;
+}
+
+.tracker-filter-btn {
+    padding: 4px 10px;
+    border: 1px solid var(--border-dark);
+    font-family: var(--font-heading);
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    color: var(--text-primary);
+    background: var(--bg-column);
+}
+
+.tracker-filter-btn--active {
+    background: var(--accent-stamp);
+    color: #fff;
+}
+
+.tracker-table-wrap {
+    overflow-x: auto;
+}
+
+.tracker-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 580px;
+}
+
+.tracker-table th,
+.tracker-table td {
+    padding: 8px 10px;
+    border: 1px solid var(--border-dark);
+    text-align: left;
+    font-size: 13px;
+}
+
+.tracker-table th {
+    background: var(--bg-column);
+    font-family: var(--font-heading);
+    font-weight: 700;
+}

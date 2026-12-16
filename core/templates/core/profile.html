@@ -1,13 +1,35 @@
 {% extends "core/base.html" %}
+{% load static %}
 
-{% block title %}Профиль — WishMap{% endblock %}
+{% block title %}Профиль пользователя — WishMap{% endblock %}
+
+{% block extra_styles %}
+    <link rel="stylesheet" href="{% static 'core/css/profile.css' %}">
+{% endblock %}
 
 {% block content %}
-    <h2>Профиль</h2>
-    <p>Email: {{ request.user.email }}</p>
+    <div class="profile-wrap">
+        <section class="profile-card">
+            <h2>Данные аккаунта</h2>
+            <p>Email: <strong>{{ request.user.email }}</strong></p>
 
-    <form method="post" action="{% url 'delete_account' %}" onsubmit="return confirm('Удалить аккаунт и все карты безвозвратно?');">
-        {% csrf_token %}
-        <button type="submit">Удалить аккаунт</button>
-    </form>
+            <div style="margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border-dark);">
+                <h4>Удаление аккаунта</h4>
+                <p style="font-size: 12px;">Безвозвратное удаление всех карт и целей.</p>
+                <form method="post" action="{% url 'delete_account' %}" onsubmit="return confirm('Удалить аккаунт безвозвратно?');">
+                    {% csrf_token %}
+                    <button class="editorial-btn editorial-btn--danger editorial-btn--sm" type="submit">Удалить аккаунт</button>
+                </form>
+            </div>
+        </section>
+
+        <section class="profile-card">
+            <h3>Сменить пароль</h3>
+            <form class="profile-form" method="post">
+                {% csrf_token %}
+                {{ password_form.as_p }}
+                <button class="editorial-btn editorial-btn--primary" type="submit" style="margin-top: 8px;">Обновить пароль</button>
+            </form>
+        </section>
+    </div>
 {% endblock %}

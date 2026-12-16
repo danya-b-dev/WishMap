@@ -1,25 +1,48 @@
 {% extends "core/base.html" %}
+{% load static %}
 
-{% block title %}Статистика — WishMap{% endblock %}
+{% block title %}Статистика прогресса — WishMap{% endblock %}
+
+{% block extra_styles %}
+    <link rel="stylesheet" href="{% static 'core/css/stats.css' %}">
+{% endblock %}
 
 {% block content %}
-    <h2>Статистика прогресса</h2>
+    <section class="editorial-box">
+        <h2>Статистика прогресса</h2>
 
-    <ul>
-        <li>Всего целей: <strong>{{ total_goals }}</strong></li>
-        <li>Достигнуто целей: <strong>{{ achieved_goals }}</strong></li>
-        <li>Общий прогресс: <strong>{{ overall_progress }}%</strong></li>
-        <li>Выполнено шагов всего: <strong>{{ done_total }}</strong> (за 7 дней: {{ done_week }}, за 30 дней: {{ done_month }})</li>
-    </ul>
+        <div class="stats-summary">
+            <div class="stats-card">
+                <div class="stats-card__label">Общий прогресс</div>
+                <div class="stats-card__value">{{ overall_progress }}%</div>
+            </div>
+            <div class="stats-card">
+                <div class="stats-card__label">Всего целей</div>
+                <div class="stats-card__value">{{ total_goals }}</div>
+            </div>
+            <div class="stats-card">
+                <div class="stats-card__label">Шагов за 7 дней</div>
+                <div class="stats-card__value">{{ done_week }}</div>
+            </div>
+            <div class="stats-card">
+                <div class="stats-card__label">Всего выполнено</div>
+                <div class="stats-card__value">{{ done_total }}</div>
+            </div>
+        </div>
 
-    <h3>Прогресс по сферам жизни</h3>
-    <ul>
-        {% for s in sphere_stats %}
-            <li>
-                {{ s.label }} (целей: {{ s.goals_count }}) — <strong>{{ s.progress }}%</strong>
-                <br>
-                <progress value="{{ s.progress }}" max="100"></progress>
-            </li>
-        {% endfor %}
-    </ul>
+        <h3>Прогресс по 7 сферам жизни</h3>
+        <ul class="stats-spheres-list">
+            {% for s in sphere_stats %}
+                <li class="stats-sphere-item">
+                    <div class="stats-sphere-item__top">
+                        <span class="sphere-tag sphere-tag--{{ s.code }}">{{ s.label }}</span>
+                        <span style="font-family: var(--font-mono); font-size: 12px;">Целей: {{ s.goals_count }} · <strong>{{ s.progress }}%</strong></span>
+                    </div>
+                    <div class="editorial-progress">
+                        <div class="editorial-progress__fill" style="width: {{ s.progress }}%;"></div>
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
 {% endblock %}
