@@ -1,0 +1,68 @@
+{% extends "core/base.html" %}
+
+{% block title %}Трекер шагов — WishMap{% endblock %}
+
+{% block content %}
+    <h2>Трекер шагов</h2>
+
+    <div>
+        Фильтр:
+        <a href="{% url 'tracker' %}">Все</a> |
+        {% for code, label in status_choices %}
+            <a href="?status={{ code }}">{{ label }}</a>{% if not forloop.last %} | {% endif %}
+        {% endfor %}
+    </div>
+
+    <h3>Список всех шагов</h3>
+    <ul data-csrf="{{ csrf_token }}" id="tracker-list">
+        {% for step in steps %}
+            <li>
+                <strong>{{ step.title }}</strong> —
+                цель «<a href="{% url 'map_editor' step.card.wish_map_id %}">{{ step.card.title }}</a>»
+                ({{ step.card.wish_map.title }})
+                {% if step.due_date %} · до {{ step.due_date|date:"d.m.Y" }}{% endif %}
+
+                <select class="tracker-status-select" data-step-id="{{ step.id }}">
+                    {% for code, label in status_choices %}
+                        <option value="{{ code }}" {% if step.status == code %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </li>
+        {% empty %}
+            <li>Шагов пока нет.</li>
+        {% endfor %}
+    </ul>
+
+    <hr>
+
+    <h3>По датам (расписание)</h3>
+    {% regroup dated_steps by due_date as date_groups %}
+    {% for group in date_groups %}
+        <h4>{{ group.grouper|date:"d.m.Y" }}</h4>
+        <ul>
+            {% for step in group.list %}
+                <li>{{ step.title }} — {{ step.card.title }} ({{ step.get_status_display }})</li>
+            {% endfor %}
+        </ul>
+    {% empty %}
+        <p>Шагов с указанной датой пока нет.</p>
+    {% endfor %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    const csrf = document.getElementById("tracker-list").dataset.csrf;
+    document.querySelectorAll(".tracker-status-select").forEach((sel) => {
+        sel.addEventListener("change", async () => {
+            await fetch(`/steps/${sel.dataset.stepId}/update/`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRFToken": csrf,
+                },
+                body: JSON.stringify({ status: sel.value }),
+            });
+        });
+    });
+</script>
+{% endblock %}

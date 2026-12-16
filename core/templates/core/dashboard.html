@@ -1,0 +1,52 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block extra_styles %}
+    <link rel="stylesheet" href="{% static 'core/css/main.css' %}">
+{% endblock %}
+
+{% block content %}
+    <p>Общий прогресс по всем целям: <strong>{{ overall_progress }}%</strong></p>
+
+    <h2>Мои карты желаний</h2>
+
+    <h3>Создать новую карту</h3>
+    <form method="post" action="{% url 'create_map' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Создать карту</button>
+    </form>
+
+    <hr>
+
+    <h3>Список карт</h3>
+    {% if maps %}
+        <ul>
+            {% for m in maps %}
+                <li>
+                    <a href="{% url 'map_editor' m.id %}">{{ m.title }}</a>
+                    (элементов: {{ m.cards.count }})
+                    <form method="post" action="{% url 'delete_map' m.id %}" style="display:inline;" onsubmit="return confirm('Удалить карту?');">
+                        {% csrf_token %}
+                        <button type="submit">Удалить</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>Пока нет ни одной карты.</p>
+    {% endif %}
+
+    <hr>
+
+    <h3>Ближайшие шаги</h3>
+    {% if upcoming_steps %}
+        <ul>
+            {% for step in upcoming_steps %}
+                <li>{{ step.title }} — цель «{{ step.card.title }}» ({{ step.card.wish_map.title }})</li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>Активных шагов пока нет.</p>
+    {% endif %}
+{% endblock %}

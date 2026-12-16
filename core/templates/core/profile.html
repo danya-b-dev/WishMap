@@ -1,0 +1,13 @@
+{% extends "core/base.html" %}
+
+{% block title %}Профиль — WishMap{% endblock %}
+
+{% block content %}
+    <h2>Профиль</h2>
+    <p>Email: {{ request.user.email }}</p>
+
+    <form method="post" action="{% url 'delete_account' %}" onsubmit="return confirm('Удалить аккаунт и все карты безвозвратно?');">
+        {% csrf_token %}
+        <button type="submit">Удалить аккаунт</button>
+    </form>
+{% endblock %}

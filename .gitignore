@@ -1,0 +1,6 @@
+venv/
+.env
+db.sqlite3
+media/
+.vscode/
+__pycache__/

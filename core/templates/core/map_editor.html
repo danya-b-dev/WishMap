@@ -1,0 +1,190 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}{{ wish_map.title }} — WishMap{% endblock %}
+
+{% block extra_styles %}
+<style>
+    .editor-toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+    .canvas-viewport {
+        position: relative;
+        width: 100%;
+        height: 75vh;
+        overflow: hidden;
+        border: 2px solid #ccc;
+        touch-action: none;
+        user-select: none;
+        background: {{ wish_map.background_value }};
+        {% if wish_map.background_type == "image" and wish_map.background_image %}
+            background-image: url("{{ wish_map.background_image.url }}");
+            background-size: cover;
+            background-position: center;
+        {% endif %}
+    }
+    .canvas-stage {
+        position: absolute;
+        inset: 0;
+        transform-origin: 0 0;
+    }
+    .wish-card {
+        position: absolute;
+        background: #fff;
+        border: 1px solid #d8d0c5;
+        border-radius: 12px;
+        padding: 10px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        cursor: grab;
+        touch-action: none;
+    }
+    .wish-card:active { cursor: grabbing; }
+    .wish-card__img { width: 100%; height: 120px; object-fit: cover; border-radius: 8px; pointer-events: none; }
+    .wish-card__rotate {
+        position: absolute;
+        top: -24px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #c93b3b;
+        color: #fff;
+        font-size: 11px;
+        line-height: 18px;
+        text-align: center;
+        cursor: alias;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+    <div class="editor-toolbar">
+        <a href="{% url 'dashboard' %}">← Дашборд</a>
+        <strong>{{ wish_map.title }}</strong>
+        <button type="button" id="zoom-out">−</button>
+        <span id="zoom-label">100%</span>
+        <button type="button" id="zoom-in">+</button>
+        <button type="button" id="zoom-reset">Сбросить вид</button>
+    </div>
+
+    <details style="margin-bottom: 12px;">
+        <summary>+ Добавить элемент на карту</summary>
+        <form method="post" action="{% url 'create_card' wish_map.id %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            {{ card_form.as_p }}
+            <button type="submit">Добавить</button>
+        </form>
+    </details>
+
+    <div class="canvas-viewport" id="canvas-viewport" data-csrf="{{ csrf_token }}">
+        <div class="canvas-stage" id="canvas-stage">
+            {% for card in cards %}
+                <div class="wish-card"
+                     data-id="{{ card.id }}"
+                     data-x="{{ card.offset_x }}"
+                     data-y="{{ card.offset_y }}"
+                     data-w="{{ card.width }}"
+                     data-h="{{ card.height }}"
+                     data-rot="{{ card.rotation }}"
+                     data-z="{{ card.z_index }}"
+                     style="left: {{ card.offset_x }}px; top: {{ card.offset_y }}px; width: {{ card.width }}px; height: {{ card.height }}px; z-index: {{ card.z_index }}; transform: rotate({{ card.rotation }}deg);">
+
+                    <div class="wish-card__rotate" title="Потяни, чтобы повернуть">↻</div>
+
+                    <img class="wish-card__img"
+                         src="{% if card.image %}{{ card.image.url }}{% endif %}"
+                         alt="{{ card.title }}"
+                         {% if not card.image %}hidden{% endif %}>
+
+                    <div>
+                        <strong class="wish-card__title">{{ card.title }}</strong>
+                        {% if card.element_type == "goal" %}
+                            <div>
+                                <small>
+                                    {{ card.get_category_display }} ·
+                                    <span class="wish-card__percent">{{ card.progress_percent }}</span>%
+                                    <span class="wish-card__status">
+                                        {% if card.status == "achieved" %} · 🏆 Достигнута{% endif %}
+                                    </span>
+                                </small>
+                            </div>
+                            <progress class="wish-card__bar" value="{{ card.progress_percent }}" max="100" style="width:100%;"></progress>
+                            <button type="button" class="wish-card__steps-btn">Шаги и ИИ</button>
+                        {% endif %}
+                    </div>
+
+                    <form method="post" action="{% url 'delete_card' card.id %}">
+                        {% csrf_token %}
+                        <button type="submit" style="font-size:11px;">Удалить</button>
+                    </form>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+<dialog id="steps-modal" style="padding: 20px; border-radius: 12px; border: 1px solid #ccc; min-width: 320px; max-width: 500px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 id="modal-card-title" style="margin:0;">Цель</h3>
+            <button type="button" id="modal-close-btn">✕</button>
+        </div>
+        <p id="modal-card-desc"></p>
+        <p>
+            Статус цели:
+            <select id="modal-card-status">
+                <option value="active">Активна</option>
+                <option value="achieved">Достигнута</option>
+            </select>
+        </p>
+        <div>
+            <button type="button" id="ai-smart-btn">✨ Улучшить по SMART</button>
+            <span id="ai-smart-status"></span>
+            <div id="ai-smart-preview" hidden>
+                <p><strong id="ai-smart-title"></strong></p>
+                <p id="ai-smart-desc"></p>
+                <button type="button" id="ai-smart-apply">Применить</button>
+                <button type="button" id="ai-smart-cancel">Отмена</button>
+            </div>
+        </div>
+
+        <hr>
+
+        <div>
+            <button type="button" id="ai-img-btn">🎨 Сгенерировать картинки</button>
+            <span id="ai-img-status"></span>
+            <div id="ai-img-results"></div>
+            <button type="button" id="ai-img-more-btn" hidden>+ Сгенерировать ещё</button>
+        </div>
+
+        <hr>
+
+        <div>
+            <button type="button" id="ai-steps-btn">✨ Предложить шаги (ИИ)</button>
+            <span id="ai-steps-status"></span>
+            <div id="ai-steps-box" hidden>
+                <p><strong>Предложенные шаги:</strong></p>
+                <ul id="ai-steps-list"></ul>
+                <button type="button" id="ai-steps-accept-all">Принять все</button>
+            </div>
+        </div>
+
+        <hr>
+        <p>Прогресс: <strong><span id="modal-progress">0</span>%</strong></p>
+
+        <ul id="modal-steps-list" style="padding-left: 0; list-style: none;"></ul>
+
+        <form id="add-step-form" style="display:flex; gap: 6px; margin-top: 12px; flex-wrap: wrap;">
+            <input type="text" id="new-step-title" placeholder="Новый шаг..." required style="flex:1;">
+            <input type="date" id="new-step-date">
+            <button type="submit">Добавить</button>
+        </form>
+    </dialog>
+
+{% endblock %}
+
+{% block extra_scripts %}
+    <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
+    <script src="{% static 'core/js/map_editor.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "core/base.html" %}
+
+{% block title %}Статистика — WishMap{% endblock %}
+
+{% block content %}
+    <h2>Статистика прогресса</h2>
+
+    <ul>
+        <li>Всего целей: <strong>{{ total_goals }}</strong></li>
+        <li>Достигнуто целей: <strong>{{ achieved_goals }}</strong></li>
+        <li>Общий прогресс: <strong>{{ overall_progress }}%</strong></li>
+        <li>Выполнено шагов всего: <strong>{{ done_total }}</strong> (за 7 дней: {{ done_week }}, за 30 дней: {{ done_month }})</li>
+    </ul>
+
+    <h3>Прогресс по сферам жизни</h3>
+    <ul>
+        {% for s in sphere_stats %}
+            <li>
+                {{ s.label }} (целей: {{ s.goals_count }}) — <strong>{{ s.progress }}%</strong>
+                <br>
+                <progress value="{{ s.progress }}" max="100"></progress>
+            </li>
+        {% endfor %}
+    </ul>
+{% endblock %}
