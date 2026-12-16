@@ -1,48 +1,58 @@
 {% load static %}
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}{% endblock %}</title>
+    <title>{% block title %}WishMap{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:wght@700;900&family=Roboto+Serif:opsz,wght@8..144,600;8..144,700;8..144,800&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="{% static 'core/css/reset.css' %}">
     <link rel="stylesheet" href="{% static 'core/css/base.css' %}">
     {% block extra_styles %}{% endblock %}
 </head>
-<body>
-    <header>
-        <h1><a href="{% url 'dashboard' %}">WishMap</a></h1>
-        <nav>
-            {% if request.user.is_authenticated %}
-                <span>{{ request.user.email }}</span> |
-                <a href="{% url 'dashboard' %}">Дашборд</a> |
-                <a href="{% url 'tracker' %}">Трекер шагов</a> |
-                <a href="{% url 'stats' %}">Статистика</a> |
-                <a href="{% url 'profile' %}">Профиль</a> |
-                <form method="post" action="{% url 'logout' %}" style="display:inline;">
-                    {% csrf_token %}
-                    <button type="submit">Выйти</button>
-                </form>
-            {% else %}
-                <a href="{% url 'login' %}">Вход</a> |
-                <a href="{% url 'register' %}">Регистрация</a>
-            {% endif %}
-        </nav>
+<body class="editorial-body">
+    <header class="editorial-header">
+        <div class="editorial-header__inner">
+            <a class="editorial-logo" href="{% url 'dashboard' %}">
+                <span class="editorial-logo__title">WishMap</span>
+            </a>
+
+            <nav class="editorial-nav">
+                {% if request.user.is_authenticated %}
+                    <a class="editorial-nav__link {% if request.resolver_match.url_name == 'dashboard' %}editorial-nav__link--active{% endif %}" href="{% url 'dashboard' %}">Дашборд</a>
+                    <a class="editorial-nav__link {% if request.resolver_match.url_name == 'tracker' %}editorial-nav__link--active{% endif %}" href="{% url 'tracker' %}">Трекер шагов</a>
+                    <a class="editorial-nav__link {% if request.resolver_match.url_name == 'stats' %}editorial-nav__link--active{% endif %}" href="{% url 'stats' %}">Статистика</a>
+                    <a class="editorial-nav__link {% if request.resolver_match.url_name == 'profile' %}editorial-nav__link--active{% endif %}" href="{% url 'profile' %}">Профиль</a>
+                    {% if request.user.is_staff %}
+                        <a class="editorial-nav__link {% if request.resolver_match.url_name == 'staff_dashboard' %}editorial-nav__link--active{% endif %}" href="{% url 'staff_dashboard' %}">Админ-панель</a>
+                    {% endif %}
+                    <span class="editorial-nav__user">{{ request.user.email }}</span>
+                    <form class="inline-form" method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button class="editorial-btn editorial-btn--ghost editorial-btn--sm" type="submit">Выйти</button>
+                    </form>
+                {% else %}
+                    <a class="editorial-nav__link {% if request.resolver_match.url_name == 'login' %}editorial-nav__link--active{% endif %}" href="{% url 'login' %}">Вход</a>
+                    <a class="editorial-nav__link {% if request.resolver_match.url_name == 'register' %}editorial-nav__link--active{% endif %}" href="{% url 'register' %}">Регистрация</a>
+                {% endif %}
+            </nav>
+        </div>
     </header>
 
-    <main>
+    <main class="editorial-main">
         {% if messages %}
-            <ul>
+            <div class="editorial-notices">
                 {% for message in messages %}
-                    <li>{{ message }}</li>
+                    <div class="editorial-notice editorial-notice--{{ message.tags|default:'info' }}">{{ message }}</div>
                 {% endfor %}
-            </ul>
+            </div>
         {% endif %}
 
-        {% block content %}
-        {% endblock %}
+        {% block content %}{% endblock %}
     </main>
 
     {% block extra_scripts %}{% endblock %}

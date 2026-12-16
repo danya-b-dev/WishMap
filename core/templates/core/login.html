@@ -1,13 +1,29 @@
 {% extends "core/base.html" %}
+{% load static %}
 
 {% block title %}Вход — WishMap{% endblock %}
 
+{% block extra_styles %}
+    <link rel="stylesheet" href="{% static 'core/css/auth.css' %}">
+{% endblock %}
+
 {% block content %}
-    <h2>Вход</h2>
-    <form method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit">Войти</button>
-    </form>
-    <p>Нет аккаунта? <a href="{% url 'register' %}">Зарегистрироваться</a></p>
+    <div class="auth-page">
+        <section class="auth-box">
+            <div class="auth-box__header">
+                <h2>Вход</h2>
+            </div>
+
+            <div class="auth-tabs">
+                <a class="auth-tabs__link auth-tabs__link--active" href="{% url 'login' %}">Вход</a>
+                <a class="auth-tabs__link" href="{% url 'register' %}">Регистрация</a>
+            </div>
+
+            <form class="auth-form" method="post">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button class="editorial-btn editorial-btn--primary auth-form__submit" type="submit">Войти</button>
+            </form>
+        </section>
+    </div>
 {% endblock %}
